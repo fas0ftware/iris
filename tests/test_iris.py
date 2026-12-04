@@ -446,3 +446,37 @@ def test_schedule_file_for_the_phone(tmp_path, monkeypatch, capsys):
         srv.shutdown()
         srv.iris_stop.set()
         srv.iris_wake.set()
+
+
+def test_study_plan_file_for_the_phone(tmp_path, monkeypatch, capsys):
+    from iris.server import serve
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("IRIS_DB", str(tmp_path / "db.sqlite"))
+    none = ["--config", str(tmp_path / "none.toml")]
+    assert cli.main([*none, "study"]) == 0 and "No study plan yet" in capsys.readouterr().out
+    src = tmp_path / "plan.txt"
+    src.write_text("# Hafta 1 · 2026-12-07 · Faz A\n2026-12-07 Pzt\nYazılım 90 | Terminal\n" * 900, encoding="utf-8")
+    assert len(src.read_text(encoding="utf-8")) > 20000, "longer than a schedule may be"
+    assert cli.main([*none, "study", str(src)]) == 0
+    assert cli.main([*none, "study"]) == 0 and capsys.readouterr().out.count("Terminal") == 900
+    big = tmp_path / "big.txt"
+    big.write_text("x" * 200001)
+    assert cli.main([*none, "study", str(big)]) == 2
+    assert cli.main([*none, "study", str(tmp_path / "missing.txt")]) == 2
+    h = Hub(Settings(digest_at=""), Store(":memory:"), {})
+    srv = serve(h, "127.0.0.1", 0, token="a-long-enough-token")
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    lan = {"Host": f"192.0.2.10:{srv.server_address[1]}"}
+    try:
+        assert call(f"{base}/api/study", headers=lan)[0] == 401
+        st, body, _ = call(f"{base}/api/study", headers={**lan, "Authorization": "Bearer a-long-enough-token"})
+        data = json.loads(body)
+        assert st == 200 and data["text"].startswith("# Hafta 1") and data["text"].count("Terminal") == 900
+        assert data["updated"] > 0
+        st, body, _ = call(f"{base}/api/schedule", headers={**lan, "Authorization": "Bearer a-long-enough-token"})
+        assert st == 200 and json.loads(body) == {"text": "", "updated": 0}, "the schedule is a separate file"
+    finally:
+        srv.shutdown()
+        srv.iris_stop.set()
+        srv.iris_wake.set()

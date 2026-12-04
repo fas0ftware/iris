@@ -1,6 +1,6 @@
 # Iris
 
-![Version](https://img.shields.io/badge/version-0.5.0-blue)
+![Version](https://img.shields.io/badge/version-0.6.0-blue)
 ![Python](https://img.shields.io/badge/python-3.11%2B-informational)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -141,6 +141,10 @@ the app. Programs on this computer keep working without the token; everything el
 put it in `~/.config/iris/schedule.txt` (or `iris schedule my-week.txt`), and Mentor takes it at
 its next sync when "take the schedule from the computer" is on (`GET /api/schedule`, token needed).
 
+**A study plan, day by day.** `iris study plan.txt` keeps a dated plan (which lessons on which day,
+written by a planner script) in `~/.config/iris/study.txt`, up to 200 000 characters; Mentor 0.5 takes it
+from `GET /api/study` and shows today's lessons.
+
 ![Iris tasks (fictional)](docs/tasks.png)
 
 <details><summary>Dark theme</summary>
@@ -162,6 +166,7 @@ its next sync when "take the schedule from the computer" is on (`GET /api/schedu
 | `iris plan [--send]` | Today's plan now; `--send` delivers it |
 | `iris pair [--new]` | The pairing code for the phone app (makes the token once) |
 | `iris schedule [FILE]` | Show, or set from a file, the daily schedule the phone app takes |
+| `iris study [FILE]` | Show, or set from a file, the dated study plan the phone app takes |
 | `iris demo [--db PATH]` | Fictional messages for trying the page |
 
 ### API
@@ -173,6 +178,7 @@ its next sync when "take the schedule from the computer" is on (`GET /api/schedu
 | `GET /api/status` | Counts for 24 hours, messages still waiting, tasks by state |
 | `PUT /api/tasks/<source>` | A tool's whole task list, JSON `{"tasks": [...]}` |
 | `GET /api/schedule` | The daily schedule file for the phone app: `{"text", "updated"}` |
+| `GET /api/study` | The dated study plan for the phone app: `{"text", "updated"}` |
 | `GET /api/tasks[?state=open\|snoozed\|done\|gone\|all]` | Tasks, urgent first |
 | `POST /api/task/<key>/done\|snooze\|reopen` | JSON body; `{"hours": 24}` for snooze |
 | `GET /healthz` | `{"ok": true}` |
@@ -226,6 +232,7 @@ publishes to a running server with `curl`, and runs bandit.
 
 ## Changelog
 
+- **0.6.0** – `iris study` and `GET /api/study`: a dated study plan (lessons per day) for Mentor 0.5.
 - **0.5.0** – `iris schedule` and `GET /api/schedule`: the daily schedule written on the computer, for Mentor.
 - **0.4.0** – A phone can pair: `iris pair` makes a token file and prints the pairing code; `[server] host`; local tools need no token even when one is set, everything else does (this also closes DNS rebinding on the loopback-only setup); `/api/status` tells the plan time.
 - **0.3.0** – Tasks: tools send what to do (`PUT /api/tasks/<source>`), urgent ones are announced, the rest go into a daily plan at `plan_at`; tasks close by themselves, can be ticked or snoozed on the page, in the terminal (`iris tasks`, `iris task`, `iris plan`) and through the API; `[tasks] lang = "tr"` for Turkish messages.

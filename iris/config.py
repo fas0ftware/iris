@@ -111,6 +111,16 @@ def schedule_path() -> Path:
     return base / "iris" / "schedule.txt"
 
 
+def study_path() -> Path:
+    """The study plan a phone app (Mentor) can take: dated days of lessons, written by a planner script."""
+    base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return base / "iris" / "study.txt"
+
+
+# How much of each file a phone takes; a longer file is refused when it is set.
+TEXT_LIMITS = {"schedule": 20000, "study": 200000}
+
+
 def default_path() -> Path:
     base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     return base / "iris" / "config.toml"

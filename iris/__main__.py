@@ -10,6 +10,7 @@
     iris plan [--send]         today's plan now (--send delivers it)
     iris pair [--new]          the code a phone app pairs with (makes the token once)
     iris schedule [FILE]       show or set the daily schedule a phone app takes
+    iris study [FILE]          show or set the dated study plan a phone app takes (lessons per day)
     iris demo                  fill a separate database with fictional messages
 """
 
@@ -64,6 +65,32 @@ def lan_address() -> str:
         return "127.0.0.1"
 
 
+
+def phone_file(kind: str, src: Path | None) -> int:
+    """Show, or set from a file, a text file a phone app takes (the schedule or the study plan)."""
+    path = config.schedule_path() if kind == "schedule" else config.study_path()
+    name = "schedule" if kind == "schedule" else "study plan"
+    limit = config.TEXT_LIMITS[kind]
+    if src:
+        try:
+            text = src.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            print(f"iris: cannot read {src}: {exc}", file=sys.stderr)
+            return 2
+        if len(text) > limit:
+            print(f"iris: the {name} is longer than {limit} characters", file=sys.stderr)
+            return 2
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, path)
+        print(f"{name.capitalize()} saved to {path}; paired phones take it at their next sync.")
+    elif path.exists():
+        print(path.read_text(encoding="utf-8"), end="")
+    else:
+        print(f"No {name} yet. Write one in {path} (or: iris {kind} FILE).")
+    return 0
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="iris", description=__doc__.split("\n\n")[0])
     p.add_argument("--version", action="version", version=f"iris {__version__}")
@@ -86,6 +113,8 @@ def main(argv=None) -> int:
     pr.add_argument("--new", action="store_true", help="make a new token (paired phones must pair again)")
     sc = sub.add_parser("schedule")
     sc.add_argument("file", nargs="?", type=Path, help="copy this file in as the schedule")
+    sy = sub.add_parser("study")
+    sy.add_argument("file", nargs="?", type=Path, help="copy this file in as the study plan")
     tl = sub.add_parser("tasks")
     tl.add_argument("--all", action="store_true", help="also snoozed, done and recently gone")
     ta = sub.add_parser("task")
@@ -180,23 +209,8 @@ def main(argv=None) -> int:
         print(f"Allow only the home network through the firewall:\n  sudo ufw allow from {net} to any port 8090 proto tcp")
         return 0
 
-    if args.cmd == "schedule":
-        path = config.schedule_path()
-        if args.file:
-            text = args.file.read_text(encoding="utf-8")
-            if len(text) > 20000:
-                print("iris: the schedule is longer than 20000 characters", file=sys.stderr)
-                return 2
-            path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            tmp = path.with_suffix(".tmp")
-            tmp.write_text(text, encoding="utf-8")
-            os.replace(tmp, path)
-            print(f"Schedule saved to {path}; paired phones take it at their next sync.")
-        elif path.exists():
-            print(path.read_text(encoding="utf-8"), end="")
-        else:
-            print(f"No schedule yet. Write one in {path} (or: iris schedule FILE).")
-        return 0
+    if args.cmd in ("schedule", "study"):
+        return phone_file(args.cmd, args.file)
 
     if args.cmd == "tasks":
         rows = hub.tasks.list(time.time(), "all" if args.all else "open")
