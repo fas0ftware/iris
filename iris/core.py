@@ -175,6 +175,24 @@ class Hub:
         return d
 
 
+    def weekly_due(self, now: float) -> bool:
+        if not self.s.weekly_day or not self.s.digest_at:
+            return False
+        h, mi = (int(x) for x in self.s.digest_at.split(":"))
+        t = self.localtime(now)
+        return (t.weekday() == WEEKDAYS.index(self.s.weekly_day) and (t.hour, t.minute) >= (h, mi)
+                and self.store.get("weekly_day") != t.strftime("%Y-%m-%d"))
+
+    def weekly(self, now: float, force: bool = False) -> dict | None:
+        """Once a week (on `weekly_day`, at the digest time): the last seven days in one message."""
+        if not force and not self.weekly_due(now):
+            return None
+        self.store.put("weekly_day", self.localtime(now).strftime("%Y-%m-%d"))
+        d = week_summary(self.store, now, self.s.task_lang, self.localtime)
+        d["decision"] = "deliver"
+        d["id"] = self.store.add(d)
+        return d
+
     def sync_tasks(self, source: str, items: list[dict], now: float) -> dict:
         """A tool's current task list; urgent new ones become messages right away."""
         result = self.tasks.sync(source, items, now)
@@ -193,6 +211,51 @@ class Hub:
         m["decision"] = "deliver"     # asked for at this hour: quiet hours and minimums do not apply
         m["id"] = self.store.add(m)
         return m
+
+
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+WEEK_TEXT = {
+    "en": {"title": "Iris: the week, {n} message(s)", "prev": "{d:+d} on the week before", "top": "From",
+           "busiest": "Busiest day: {day} ({n})", "tasks": "Tasks: {new} new, {done} done, {gone} went away by "
+           "themselves, {open} open", "stuck": "{n} message(s) could not be delivered", "none": "A quiet week: "
+           "no messages.", "days": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")},
+    "tr": {"title": "Iris: bu hafta {n} mesaj", "prev": "önceki haftaya göre {d:+d}", "top": "Kaynak",
+           "busiest": "En yoğun gün: {day} ({n})", "tasks": "İşler: {new} yeni, {done} bitti, {gone} kendiliğinden "
+           "kapandı, {open} açık", "stuck": "{n} mesaj ulaştırılamadı", "none": "Sakin bir hafta: hiç mesaj yok.",
+           "days": ("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz")},
+}
+
+
+def week_summary(store, now: float, lang: str = "en", localtime=datetime.fromtimestamp) -> dict:
+    """The last seven days: messages per topic, against the week before, the busiest day, tasks, stuck ones."""
+    from .tasks import Tasks
+    tx = WEEK_TEXT.get(lang, WEEK_TEXT["en"])
+    week = 7 * 86400
+    rows = store.by_topic(now - week, now)
+    total = sum(n for _, n, _ in rows)
+    before = sum(n for _, n, _ in store.by_topic(now - 2 * week, now - week))
+    per_topic: dict[str, int] = {}
+    per_day: dict[int, int] = {}
+    for topic, n, ts in rows:
+        per_topic[topic] = per_topic.get(topic, 0) + n
+        wd = localtime(ts).weekday()
+        per_day[wd] = per_day.get(wd, 0) + n
+    lines = []
+    if total:
+        lines.append(f"{total} · {tx['prev'].format(d=total - before)}")
+        top = sorted(per_topic.items(), key=lambda kv: (-kv[1], kv[0]))
+        lines.append(f"{tx['top']}: " + ", ".join(f"{t} {n}" for t, n in top[:6])
+                     + (f", … (+{len(top) - 6})" if len(top) > 6 else ""))
+        day, n = max(per_day.items(), key=lambda kv: (kv[1], -kv[0]))
+        lines.append(tx["busiest"].format(day=tx["days"][day], n=n))
+    else:
+        lines.append(tx["none"])
+    lines.append(tx["tasks"].format(**Tasks(store).week(now - week)))
+    stuck = len(store.pending())
+    if stuck:
+        lines.append(tx["stuck"].format(n=stuck))
+    return {"ts": now, "topic": "iris", "title": tx["title"].format(n=total), "body": "\n".join(lines),
+            "priority": "low", "tags": "calendar", "click": ""}
 
 
 def summary(store, now: float) -> dict:

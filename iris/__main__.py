@@ -8,6 +8,7 @@
     iris tasks [--all]         what is open (tasks that Olympos, Chronos, ... sent)
     iris task KEY done|snooze|reopen [--hours H]
     iris plan [--send]         today's plan now (--send delivers it)
+    iris week [--send]         the last seven days in one message (sent by itself on digest.weekly)
     iris pair [--new]          the code a phone app pairs with (makes the token once)
     iris schedule [FILE]       show or set the daily schedule a phone app takes
     iris study [FILE]          show or set the dated study plan a phone app takes (lessons per day)
@@ -123,6 +124,8 @@ def main(argv=None) -> int:
     ta.add_argument("--hours", type=float, default=24)
     pl = sub.add_parser("plan")
     pl.add_argument("--send", action="store_true")
+    wk = sub.add_parser("week")
+    wk.add_argument("--send", action="store_true", help="deliver it now as well")
     dm = sub.add_parser("demo")
     dm.add_argument("--db", default="iris-demo.db")
     args = p.parse_args(argv)
@@ -243,6 +246,16 @@ def main(argv=None) -> int:
         else:
             m = hub.tasks.plan(time.time())
         print(f"{m['title']}\n{m['body']}" if m else "nothing open")
+        return 0
+
+    if args.cmd == "week":
+        if args.send:
+            m = hub.weekly(time.time(), force=True)
+            hub.deliver()
+        else:
+            from .core import week_summary
+            m = week_summary(store, time.time(), hub.s.task_lang)
+        print(f"{m['title']}\n{m['body']}")
         return 0
 
     if args.cmd == "status":

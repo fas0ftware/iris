@@ -231,6 +231,7 @@ def worker(hub: Hub, wake: threading.Event, stop: threading.Event, retry: float 
         try:
             hub.digest(time.time())
             hub.plan(time.time())
+            hub.weekly(time.time())
             hub.deliver()
             hub.store.trim(time.time() - 90 * 86400)
             if on_round:

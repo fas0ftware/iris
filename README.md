@@ -75,6 +75,7 @@ minutes = 30
 
 [digest]
 at = "08:00"           # "" = never
+weekly = "sunday"      # the week in one message, that day at the same time; "" = never
 
 [topics.mnemosyne]
 min = "default"        # below this: stored, never delivered
@@ -157,7 +158,8 @@ from `GET /api/study` and shows today's lessons.
 
 | Command | Does |
 |---|---|
-| `iris serve [--host H] [--port P]` | The endpoint, the inbox page, delivery and the digest |
+| `iris serve [--host H] [--port P]` | The endpoint, the inbox page, delivery, the digest and the weekly summary |
+| `iris week [--send]` | The last seven days in one message: per topic, against the week before, the busiest day, tasks |
 | `iris send TOPIC "text" [--title T] [--priority P]` | Publish one message (to test your rules) |
 | `iris inbox [--topic T] [-n N]` | Recent messages in the terminal |
 | `iris status [--save [PATH]]` | Last 24 hours; `--save` writes `~/.local/state/iris/status.json` |
@@ -228,10 +230,11 @@ publishes to a running server with `curl`, and runs bandit.
 - ~~A phone app for the task list~~: [Mentor](https://github.com/fas0ftware/mentor), 0.4.
 - Actions in phone notifications ("done" and "snooze" from the alert).
 - ~~Rules by text~~: done in 0.2.
-- A weekly summary next to the daily digest.
+- ~~A weekly summary next to the daily digest~~: done in 0.7.
 
 ## Changelog
 
+- **0.7.0** – A weekly summary: on `[digest] weekly` (default `"sunday"`, `""` = never), at the digest time, one low-priority message with the last seven days: messages per topic, the change against the week before, the busiest day, tasks (new, done, went away by themselves, open) and anything stuck. `iris week [--send]` shows it any time. In Turkish with `[tasks] lang = "tr"`.
 - **0.6.0** – `iris study` and `GET /api/study`: a dated study plan (lessons per day) for Mentor 0.5.
 - **0.5.0** – `iris schedule` and `GET /api/schedule`: the daily schedule written on the computer, for Mentor.
 - **0.4.0** – A phone can pair: `iris pair` makes a token file and prints the pairing code; `[server] host`; local tools need no token even when one is set, everything else does (this also closes DNS rebinding on the loopback-only setup); `/api/status` tells the plan time.

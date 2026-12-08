@@ -480,3 +480,47 @@ def test_study_plan_file_for_the_phone(tmp_path, monkeypatch, capsys):
         srv.shutdown()
         srv.iris_stop.set()
         srv.iris_wake.set()
+
+
+def test_weekly_summary_once_on_its_day():
+    s = Settings(digest_at="08:00", weekly_day="tuesday", task_lang="tr")
+    store = Store(":memory:")
+    from datetime import timedelta
+    when = {"day": 24}                       # T0 is a Tuesday (2026-11-24) at 09:00 here
+    h = Hub(s, store, {}, localtime=lambda ts: datetime(2026, 11, when["day"], 9, 0) + timedelta(seconds=ts - T0))
+    for i in range(3):
+        h.receive(msg(body=f"backup {i}", topic="mnemosyne", ts=T0 - 3600 * (i + 1)))
+    h.receive(msg(body="battery", ts=T0 - 86400 * 2))
+    h.receive(msg(body="battery", ts=T0 - 86400 * 2 + 5))      # folded: counts twice
+    h.receive(msg(body="old", ts=T0 - 86400 * 9))              # the week before
+    from iris.tasks import validate
+    h.sync_tasks("olympos", validate([{"id": "disk", "title": "Free some space"}]), T0 - 600)
+    h.tasks.act("olympos:disk", "done", T0 - 300)
+    d = h.weekly(T0)
+    assert d["title"] == "Iris: bu hafta 5 mesaj" and d["priority"] == "low"
+    body = d["body"].splitlines()
+    assert body[0] == "5 · önceki haftaya göre +4"
+    assert body[1] == "Kaynak: mnemosyne 3, hestia 2"
+    assert body[2] == "En yoğun gün: Sal (3)"
+    assert body[3] == "İşler: 1 yeni, 1 bitti, 0 kendiliğinden kapandı, 0 açık"
+    assert h.weekly(T0) is None, "once that day"
+    when["day"] = 25                         # Wednesday: not its day
+    assert h.weekly(T0) is None
+    assert Hub(Settings(digest_at="08:00", weekly_day=""), store, {}).weekly(T0) is None
+    assert h.weekly(T0, force=True)["id"] > d["id"]
+
+
+def test_weekly_config_and_cli(tmp_path, monkeypatch, capsys):
+    assert config.parse({"digest": {"weekly": "Friday"}}).weekly_day == "friday"
+    assert config.parse({}).weekly_day == "sunday"
+    with pytest.raises(ConfigError):
+        config.parse({"digest": {"weekly": "someday"}})
+    monkeypatch.setenv("IRIS_DB", str(tmp_path / "i.db"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("IRIS_TOKEN", raising=False)
+    cfg = tmp_path / "c.toml"
+    cfg.write_text("[deliver]\ndesktop = false\n")
+    assert cli.main(["--config", str(cfg), "week"]) == 0
+    assert "A quiet week" in capsys.readouterr().out
+    assert cli.main(["--config", str(cfg), "week", "--send"]) == 0
+    assert "the week, 0 message(s)" in capsys.readouterr().out

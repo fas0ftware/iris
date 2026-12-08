@@ -197,6 +197,14 @@ class Tasks:
                 urgent += n
         return {**out, "open_urgent": urgent}
 
+    def week(self, since: float) -> dict:
+        """What happened to tasks since `since`: new ones, ticked done, gone by themselves, and open now."""
+        with self.store.lock:
+            row = self.store.conn.execute(
+                "SELECT SUM(first_seen >= ?), SUM(state = 'done' AND done_at >= ?), "
+                "SUM(state = 'gone' AND updated >= ?), SUM(state = 'open') FROM tasks", (since, since, since)).fetchone()
+        return dict(zip(("new", "done", "gone", "open"), (int(x or 0) for x in row)))
+
     # --- messages ---------------------------------------------------------------------
 
     def announcement(self, t: dict, now: float) -> dict:

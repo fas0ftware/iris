@@ -13,6 +13,7 @@
 
     [digest]
     at = "08:00"               # one summary of everything held back; "" = never
+    weekly = "sunday"          # that day, at the same time, the week in one message; "" = never
 
     [topics.hestia]
     min = "default"            # below this a message is stored but never delivered
@@ -87,6 +88,7 @@ class Settings:
     host: str = "127.0.0.1"      # [server] host: "0.0.0.0" to let a phone on the home network in (needs a token)
     task_lang: str = "en"        # language of task messages: en | tr
     plan_at: str = "08:30"       # when today's plan (open tasks) goes out; "" = never
+    weekly_day: str = "sunday"   # [digest] weekly: the day the week's summary goes out (at digest.at); "" = never
 
 
 def token_path() -> Path:
@@ -164,6 +166,9 @@ def parse(raw: dict) -> Settings:
     s.quiet_pass = priority(q.get("pass"), "high")
     s.dedup_minutes = float(raw.get("dedup", {}).get("minutes", 30))
     s.digest_at = _clock(str(raw.get("digest", {}).get("at", "08:00")).strip(), "digest.at")
+    s.weekly_day = str(raw.get("digest", {}).get("weekly", "sunday")).strip().lower()
+    if s.weekly_day not in ("", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"):
+        raise ConfigError('digest.weekly must be a day of the week ("sunday") or "" (never)')
     for topic, t in (raw.get("topics") or {}).items():
         if isinstance(t, dict) and "min" in t:
             s.topic_min[str(topic)] = priority(t["min"])

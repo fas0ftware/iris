@@ -104,6 +104,14 @@ class Store:
                                      (since,)).fetchall()
         return {d: {"messages": n, "repeats": int(r or 0)} for d, n, r in rows}
 
+    def by_topic(self, since: float, until: float) -> list[tuple[str, int, float]]:
+        """(topic, messages counting repeats, time) for every message in [since, until), not counting folded
+        duplicates twice; Iris's own digests and summaries left out."""
+        with self.lock:
+            return [(t, int(n), ts) for t, n, ts in self.conn.execute(
+                "SELECT topic, 1 + repeats, ts FROM messages WHERE ts >= ? AND ts < ? AND topic != 'iris'",
+                (since, until)).fetchall()]
+
     def get(self, key: str, default: str = "") -> str:
         with self.lock:
             r = self.conn.execute("SELECT v FROM state WHERE k = ?", (key,)).fetchone()
