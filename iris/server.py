@@ -40,6 +40,7 @@ HEADERS = {
     "X-Frame-Options": "DENY",
 }
 STATIC = {"/static/app.js": "text/javascript; charset=utf-8", "/static/style.css": "text/css; charset=utf-8",
+          "/static/theme.js": "text/javascript; charset=utf-8",
           "/": "text/html; charset=utf-8"}
 
 
