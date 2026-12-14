@@ -70,3 +70,16 @@ button:disabled { opacity: .5; cursor: default; }
 .cmd { font: 12px var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 4px 9px; overflow-wrap: anywhere; flex: 1 1 auto; }
 details summary { cursor: pointer; }
 #tasks-other-box { margin-top: 4px; } #tasks-other { margin-top: 8px; }
+
+/* ==== Colour where it means something (2026-12-15) ====
+   The black & white theme stays; states get their colour on top of their word or glyph:
+   good green, warning amber, high orange, bad / critical red, info blue. Each keeps 4.5:1. */
+:root, :root[data-theme] { --st-good: #1b7f3b; --st-warn: #8a5a00; --st-high: #b34700; --st-bad: #c62828; --st-info: #1d4ed8; --st-on: #ffffff; }
+:root[data-theme="dark"] { --st-good: #4ade80; --st-warn: #ffd166; --st-high: #ff9f43; --st-bad: #ff6b6b; --st-info: #60a5fa; --st-on: #000000; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { --st-good: #4ade80; --st-warn: #ffd166; --st-high: #ff9f43; --st-bad: #ff6b6b; --st-info: #60a5fa; --st-on: #000000; }
+}
+li.p-high { border-color: var(--st-high); }
+li.p-urgent { border-color: var(--st-bad); }
+li.p-high .prio { color: var(--st-high); }
+li.p-urgent .prio { color: var(--st-on); background: var(--st-bad); }
