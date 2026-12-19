@@ -39,3 +39,5 @@ jobs:
       - run: pip install bandit
       - name: Static analysis (bandit)
         run: bandit -q -r iris
+      - name: Shell scripts (shellcheck)
+        run: shellcheck -S warning contrib/install.sh
