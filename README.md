@@ -32,7 +32,7 @@ Iris then decides what actually reaches you:
 ![Iris inbox (fictional messages)](docs/inbox.png)
 
 It was made for the tools next to it:
-[Cerberus](https://github.com/fas0ftware/cerberus) (network watch),
+Cerberus (private) (network watch),
 [Themis](https://github.com/fas0ftware/themis) (journal watch),
 [Hestia](https://github.com/fas0ftware/hestia) (health check), each of which
 pushes to ntfy.
