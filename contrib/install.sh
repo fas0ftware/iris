@@ -16,7 +16,7 @@ if [ "${1:-}" = "--remove" ]; then
 fi
 mkdir -p "$units" "$code" "$conf"
 rm -rf "$code/iris"
-cp -r iris "$code/iris"
+cp -R iris "$code/iris"
 find "$code/iris" -name '__pycache__' -prune -exec rm -rf {} +
 [ -e "$conf/config.toml" ] || cp contrib/config.example.toml "$conf/config.toml"
 cp contrib/iris.service "$units/"
