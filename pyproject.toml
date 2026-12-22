@@ -19,3 +19,6 @@ packages = ["iris"]
 
 [tool.setuptools.package-data]
 iris = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
